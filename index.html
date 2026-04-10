@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: black;
+  color: white;
+  text-align: center;
+}
+
+/* IMAGE */
+img {
+  width: 100%;
+  height: 70vh;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+/* TEXT (TYPEWRITER) */
+#text {
+  min-height: 60px;
+  font-size: 20px;
+  padding: 20px;
+}
+
+/* BUTTON AREA */
+#btnArea {
+  position: fixed;
+  bottom: 90px;
+  width: 100%;
+}
+
+/* BUTTON */
+.text-btn {
+  padding: 14px 22px;
+  background: #ff4d6d;
+  border-radius: 25px;
+  display: inline-block;
+  cursor: pointer;
+  animation: float 2s infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* HINT */
+.hint {
+  margin-top: 8px;
+  font-size: 14px;
+  opacity: 0.6;
+  animation: blink 1.5s infinite;
+}
+@keyframes blink {
+  0%,100% {opacity:0.3;}
+  50% {opacity:1;}
+}
+
+/* FORM */
+#formBox {
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+  display: none;
+}
+
+textarea {
+  width: 80%;
+  height: 100px;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+/* FINAL */
+#fadeScreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: 2s;
+}
+.final-text {
+  font-size: 26px;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="bgMusic" loop>
+  <source src="music.m4a" type="audio/mp4">
+</audio>
+
+<img id="mainImage" src="tea.png">
+
+<div id="text"></div>
+
+<div id="btnArea"></div>
+
+<div id="formBox">
+  <textarea placeholder="Write what you feel..."></textarea><br><br>
+  <div class="text-btn" onclick="submitForm()">Submit</div>
+</div>
+
+<div id="fadeScreen">
+  <div class="final-text">This was just for you </div>
+</div>
+
+<script>
+let step = 0;
+let started = false;
+
+/* STORY FLOW */
+const flow = [
+  { img: "tea.png", text: "Do you remember?" },
+  { img: "tea.png", text: "But I remember it felt something to me" },
+  { img: "tea.png", text: "It wasnt just tea" },
+  { img: "tea.png", text: "It felt like care" },
+
+  { img: "office.png", text: "Hi! Had breakfast?" },
+
+  { img: "walking.png", text: "It meant a lot to me" },
+
+  { img: "thinking.png", text: "If it feels the same for you... I would really like that" },
+
+  { img: "writing.png", text: "Behind this, there’s time, thoughts, and over 300 lines of code… made this all just for you " },
+
+  { img: "writing.png", text: "If it feels the same for you... just tell me " },
+
+  { img: "writing.png", text: "Please keep this between us " }
+];
+
+/* TYPEWRITER */
+function typeText(text, callback) {
+  let el = document.getElementById("text");
+  el.innerHTML = "";
+  let i = 0;
+
+  function typing() {
+    if (i < text.length) {
+      el.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(typing, 35);
+    } else {
+      showButton(callback);
+    }
+  }
+  typing();
+}
+
+/* SHOW BUTTON AFTER TEXT */
+function showButton(callback) {
+  let area = document.getElementById("btnArea");
+  area.innerHTML = `
+    <div class="text-btn" onclick="${callback}()">Continue</div>
+    <div class="hint"> tap</div>
+  `;
+}
+
+/* NEXT STEP */
+function nextStep() {
+  vibrate();
+  playMusic();
+
+  step++;
+  showStep();
+}
+
+/* SHOW STEP */
+function showStep() {
+  let img = document.getElementById("mainImage");
+
+  if (step < flow.length) {
+    img.style.opacity = 0;
+
+    setTimeout(() => {
+      img.src = flow[step].img;
+      img.style.opacity = 1;
+      typeText(flow[step].text, "nextStep");
+    }, 400);
+  } else {
+    document.getElementById("btnArea").innerHTML = "";
+    showForm();
+  }
+}
+
+/* MUSIC */
+function playMusic() {
+  if(started) return;
+  started = true;
+
+  let m = document.getElementById("bgMusic");
+  m.volume = 0;
+  m.play().catch(()=>{});
+
+  let v = 0;
+  let fade = setInterval(()=>{
+    if(v < 0.3){
+      v += 0.02;
+      m.volume = v;
+    } else clearInterval(fade);
+  },200);
+}
+
+/* VIBRATE */
+function vibrate(){
+  if(navigator.vibrate) navigator.vibrate(40);
+}
+
+/* FORM */
+function showForm(){
+  document.getElementById("formBox").style.display="block";
+}
+
+/* SUBMIT */
+function submitForm(){
+  let text = document.querySelector("textarea").value;
+
+  fetch("https://formspree.io/f/xbdpvgej",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:text})
+  });
+
+  fadeOut();
+}
+
+/* FADE */
+function fadeOut(){
+  let m = document.getElementById("bgMusic");
+  let v = m.volume;
+
+  let fade = setInterval(()=>{
+    if(v > 0){
+      v -= 0.02;
+      m.volume = v;
+    } else clearInterval(fade);
+  },200);
+
+  let screen = document.getElementById("fadeScreen");
+  screen.style.display = "flex";
+
+  setTimeout(()=>{
+    screen.style.opacity = "1";
+  },100);
+}
+
+/* START */
+showStep();
+</script>
+
+</body>
+</html>
